@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Otomatik saatleri saniye hassasiyetinde ayarlamak için sesli bip, titreşim ve akıcı kadran sunan çevrimdışı Android PWA." />
+  <meta name="theme-color" content="#0b0d10" id="themeMeta" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Saat Ayarlayıcı — Hassas Saniye Kronometresi</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="goPulse" class="go-pulse" aria-hidden="true"></div>
+
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>Saat Ayarlayıcı</h1>
+        <span class="subtitle">Otomatik saat saniye senkronizasyonu</span>
+      </div>
+      <button id="themeToggle" class="icon-btn" type="button" aria-label="Temayı değiştir" title="Koyu / Açık kadran">
+        <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Target Stop Selector -->
+    <div class="segmented" role="group" aria-label="Hedef saniye aralığı">
+      <button class="seg-btn active" data-mode="60" type="button">
+        :00
+        <small>Saniye 12'de</small>
+      </button>
+      <button class="seg-btn" data-mode="30" type="button">
+        :00 / :30
+        <small>12 veya 6'da</small>
+      </button>
+      <button class="seg-btn" data-mode="15" type="button">
+        15 sn
+        <small>Her çeyrekte</small>
+      </button>
+    </div>
+
+    <!-- Chronometer Dial -->
+    <section class="dial-stage" aria-label="Hassas saniye kadranı">
+      <div class="dial-wrap">
+        <canvas id="dialCanvas" width="600" height="600"></canvas>
+        <div class="dial-center-readout">
+          <div id="countdownNum" class="countdown-num">--</div>
+          <div class="countdown-label">sn kaldı</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Digital Time Panel -->
+    <section class="time-panel" aria-live="polite">
+      <div class="time-row">
+        <span class="time-label">Cihaz Saati</span>
+        <div id="nowTime" class="now-time">--:--:--<span class="tenth">.0</span></div>
+      </div>
+      <div class="divider"></div>
+      <div class="target-block">
+        <div>
+          <div class="time-label">Tepeyi Bu Anda İtin</div>
+          <div id="targetTime" class="target-value">--:--:--</div>
+        </div>
+        <span id="statusChip" class="status-chip">Hazır</span>
+      </div>
+    </section>
+
+    <!-- Hands-free Controls -->
+    <section class="controls-grid" aria-label="Yardımcı sinyaller">
+      <button id="audioToggle" class="toggle-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <span id="audioLabel">Ses Kapalı</span>
+      </button>
+
+      <button id="vibeToggle" class="toggle-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="7" y="4" width="10" height="16" rx="2"></rect>
+          <path d="M3 8v8M21 8v8"></path>
+        </svg>
+        <span id="vibeLabel">Titreşim</span>
+      </button>
+
+      <button id="wakeToggle" class="toggle-btn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M12 7v5l3 2"></path>
+        </svg>
+        <span id="wakeLabel">Ekran Açık</span>
+      </button>
+    </section>
+
+    <!-- Optional Calibration & Hand Style -->
+    <details class="calibration-card">
+      <summary class="calibration-summary">
+        <span>Hassas Ayar &amp; Kadran Seçenekleri</span>
+        <span aria-hidden="true">▾</span>
+      </summary>
+      <div class="calibration-body">
+        <div class="cal-row">
+          <div class="cal-head">
+            <label for="offsetRange">Tepki / Ses Gecikmesi Ofseti</label>
+            <span id="offsetValue" class="mono">0 ms</span>
+          </div>
+          <input id="offsetRange" type="range" min="-500" max="500" step="25" value="0" />
+          <p class="hint-text">
+            Negatif değer (ör. <strong>-150 ms</strong>) sinyali biraz erken verir; insan tepki süresini telafi ederek tepeyi tam :00'da itmenize yardımcı olur.
+          </p>
+        </div>
+
+        <div class="sweep-row">
+          <span>Saniye İbresi Hareketi</span>
+          <button id="sweepToggle" class="mini-toggle" type="button">Akıcı (Otomatik)</button>
+        </div>
+
+        <p class="hint-text">
+          <strong>Kullanım:</strong> Saatinizin saniye ibresini 12'ye (veya 6'ya) getirip durdurun, yelkovanı ekrandaki <em>"Tepeyi Bu Anda İtin"</em> dakikasına hizalayın. Son 5 saniyede kısa bip, tam hedefte uzun bip ve titreşim geldiğinde tepeyi itin.
+        </p>
+      </div>
+    </details>
+
+    <!-- Android PWA Install Prompt -->
+    <div id="installBanner" class="install-banner hidden">
+      <span>Ana ekrana ekleyerek uygulama gibi çevrimdışı kullanın.</span>
+      <button id="installBtn" class="install-btn" type="button">Ekle</button>
+    </div>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
