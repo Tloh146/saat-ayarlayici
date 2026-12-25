@@ -31,6 +31,13 @@
       </button>
     </header>
 
+    <!-- Watch Dial Selector -->
+    <div class="dial-switcher" role="group" aria-label="Saat kadranı seçimi">
+      <button class="dial-btn active" data-watch="orient" type="button">Orient</button>
+      <button class="dial-btn" data-watch="hislon" type="button">Hislon</button>
+      <button class="dial-btn" data-watch="classic" type="button">Klasik</button>
+    </div>
+
     <!-- Target Stop Selector -->
     <div class="segmented" role="group" aria-label="Hedef saniye aralığı">
       <button class="seg-btn active" data-mode="60" type="button">
@@ -49,9 +56,9 @@
 
     <!-- Chronometer Dial -->
     <section class="dial-stage" aria-label="Hassas saniye kadranı">
-      <div class="dial-wrap">
+      <div class="dial-wrap" id="dialWrap">
         <canvas id="dialCanvas" width="600" height="600"></canvas>
-        <div class="dial-center-readout">
+        <div class="dial-center-readout" id="classicCenter">
           <div id="countdownNum" class="countdown-num">--</div>
           <div class="countdown-label">sn kaldı</div>
         </div>
@@ -70,7 +77,10 @@
           <div class="time-label">Tepeyi Bu Anda İtin</div>
           <div id="targetTime" class="target-value">--:--:--</div>
         </div>
-        <span id="statusChip" class="status-chip">Hazır</span>
+        <div class="right-status">
+          <div id="panelCountdown" class="panel-countdown">-- <small>sn</small></div>
+          <span id="statusChip" class="status-chip">Hazır</span>
+        </div>
       </div>
     </section>
 
